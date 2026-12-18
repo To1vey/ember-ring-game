@@ -56,15 +56,16 @@ function createCharacter(player=false,archer=false){
   mesh(new THREE.BoxGeometry(.36,.19,.54),0x33392f,leftLeg,[0,-.29,.1]);mesh(new THREE.BoxGeometry(.36,.19,.54),0x33392f,rightLeg,[0,-.29,.1]);
   mesh(new THREE.SphereGeometry(.26,6,4),armor,procedural,[-.59,1.52,0]);mesh(new THREE.SphereGeometry(.26,6,4),armor,procedural,[.59,1.52,0]);
   const weapon=new THREE.Group();weapon.position.set(.68,1.27,.18);body.add(weapon);
-  const blade=mesh(new THREE.BoxGeometry(.12,1.05,.07),0xd2d9c2,weapon,[0,.32,.35]);blade.rotation.x=Math.PI/2;
-  mesh(new THREE.BoxGeometry(.42,.09,.1),0x9a8353,weapon,[0,0,.14]);mesh(new THREE.CylinderGeometry(.06,.06,.4,6),0x544731,weapon,[0,-.15,0]);
+  const sword=new THREE.Group();weapon.add(sword);
+  const blade=mesh(new THREE.BoxGeometry(.12,1.05,.07),0xd2d9c2,sword,[0,.32,.35]);blade.rotation.x=Math.PI/2;
+  mesh(new THREE.BoxGeometry(.42,.09,.1),0x9a8353,sword,[0,0,.14]);mesh(new THREE.CylinderGeometry(.06,.06,.4,6),0x544731,sword,[0,-.15,0]);
   const crossbow=new THREE.Group();weapon.add(crossbow);mesh(new THREE.BoxGeometry(.12,.12,.95),0x72553b,crossbow,[0,0,.35]);const bow=mesh(new THREE.TorusGeometry(.44,.04,4,8,Math.PI),0xb99b62,crossbow,[0,0,.76]);bow.rotation.z=Math.PI/2;crossbow.visible=false;
   const ring=mesh(new THREE.RingGeometry(.85,1,32),new THREE.MeshBasicMaterial({color:player?0xe7bd72:0xefb665,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}),group,[0,.035,0]);ring.rotation.x=-Math.PI/2;ring.castShadow=false;
   const shield=mesh(new THREE.SphereGeometry(1.05,16,8),new THREE.MeshBasicMaterial({color:0xffd783,transparent:true,opacity:0,wireframe:true}),group,[0,1.15,0]);shield.castShadow=false;
   const alert=makeText('!', '#ffd080',100,100);alert.position.set(0,3.2,0);alert.scale.set(.65,.65,1);alert.visible=false;group.add(alert);
   const hp=makeText('', '#e9eccf',200,32);hp.position.set(0,2.75,0);hp.scale.set(1.6,.26,1);group.add(hp);
   const momentum=new THREE.Group();group.add(momentum);for(let index=0;index<2;index++){const pip=mesh(new THREE.OctahedronGeometry(.15),new THREE.MeshBasicMaterial({color:0xffd17d}),momentum,[0,0,0]);pip.userData.index=index;pip.visible=false;}
-  return{group,body,procedural,leftLeg,rightLeg,weapon,blade,crossbow,ring,shield,alert,hp,momentum,isPlayer:player};
+  return{group,body,procedural,leftLeg,rightLeg,weapon,sword,blade,crossbow,ring,shield,alert,hp,momentum,isPlayer:player};
 }
 function makeText(text,color='#ffffff',width=256,height=64){const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const context=canvas.getContext('2d');const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));sprite.userData={canvas,context,texture};setText(sprite,text,color);return sprite;}
 function setText(sprite,text,color='#ffffff'){if(sprite.userData.text===`${text}${color}`)return;const{canvas,context,texture}=sprite.userData;context.clearRect(0,0,canvas.width,canvas.height);context.font=`bold ${Math.floor(canvas.height*.72)}px Segoe UI,Microsoft YaHei`;context.textAlign='center';context.textBaseline='middle';context.fillStyle='rgba(8,18,12,.75)';context.fillText(text,canvas.width/2+2,canvas.height/2+2);context.fillStyle=color;context.fillText(text,canvas.width/2,canvas.height/2);texture.needsUpdate=true;sprite.userData.text=`${text}${color}`;}
@@ -106,6 +107,10 @@ function attachCharacterAsset(model,asset){
   model.body.add(root);
   model.procedural.visible=false;
   model.assetRoot=root;
+  model.gltfWeaponNodes={};
+  const gltfWeaponPattern=/^(1H_Sword|2H_Sword|1H_Sword_Offhand|Badge_Shield|Rectangle_Shield|Round_Shield|Spike_Shield)$/;
+  root.traverse(object=>{if(object.name&&gltfWeaponPattern.test(object.name))model.gltfWeaponNodes[object.name]=object;});
+  for(const[name,node]of Object.entries(model.gltfWeaponNodes))node.visible=name==='1H_Sword'||name==='Round_Shield';
   model.mixer=new THREE.AnimationMixer(root);
   model.clipActions={};
   for(const clip of asset.animations)model.clipActions[clip.name]=model.mixer.clipAction(clip);
@@ -183,7 +188,10 @@ ui.restartButton.addEventListener('click',restart);ui.skillButton.addEventListen
 const bindings=[['parryWindow','parryInput','parryOutput',value=>`${value.toFixed(2)} s`],['skillCooldown','skillInput','skillOutput',value=>`${value.toFixed(1)} s`],['empoweredRadius','radiusInput','radiusOutput',value=>String(value)],['momentumDuration','momentumInput','momentumOutput',value=>`${value} s`]];for(const[key,input,output,format]of bindings)ui[input].addEventListener('input',()=>{const value=Number(ui[input].value);game.setConfig({[key]:value});ui[output].textContent=format(value);updateUI();});ui.defaultsButton.addEventListener('click',()=>{game.setConfig(window.EmberProtocol.DEFAULT_CONFIG);for(const[key,input,output,format]of bindings){ui[input].value=game.config[key];ui[output].textContent=format(game.config[key]);}updateUI();});
 function updateModels(deltaTime){
   if(window.EmberHome?.playing&&!game.pendingChoices){raycaster.setFromCamera(pointer,camera);if(raycaster.ray.intersectPlane(groundPlane,aimPoint)){const desiredAngle=Math.atan2(aimPoint.z/scale+350-game.player.y,aimPoint.x/scale+540-game.player.x);let difference=Math.atan2(Math.sin(desiredAngle-smoothedAim),Math.cos(desiredAngle-smoothedAim));smoothedAim+=difference*Math.min(1,deltaTime*(2+comfort.sensitivity*8));game.aim(game.player.x+Math.cos(smoothedAim)*100,game.player.y+Math.sin(smoothedAim)*100);}}
-  const playerPosition=world(game.player);playerModel.group.position.copy(playerPosition);playerModel.group.rotation.y=Math.atan2(game.player.aimX,game.player.aimY);playerModel.shield.material.opacity=game.player.parryLeft>0?.25:0;playerModel.crossbow.visible=game.player.weapon==='crossbow';playerModel.blade.visible=game.player.weapon!=='crossbow';
+  const playerPosition=world(game.player);playerModel.group.position.copy(playerPosition);playerModel.group.rotation.y=Math.atan2(game.player.aimX,game.player.aimY);playerModel.shield.material.opacity=game.player.parryLeft>0?.25:0;
+  const usingCrossbow=game.player.weapon==='crossbow';
+  if(playerModel.assetRoot){for(const[name,node]of Object.entries(playerModel.gltfWeaponNodes))node.visible=!usingCrossbow&&(name==='1H_Sword'||name==='Round_Shield');playerModel.sword.visible=false;playerModel.crossbow.visible=usingCrossbow;}
+  else{playerModel.sword.visible=!usingCrossbow;playerModel.crossbow.visible=usingCrossbow;}
   playerModel.momentum.children.forEach((pip,index)=>{pip.visible=index<game.player.momentum;const angle=game.time*2+index*Math.PI;pip.position.set(Math.cos(angle),2.45,Math.sin(angle));});
   const moving=[...keys].some(key=>['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key));
   attackAnimation=Math.max(0,attackAnimation-deltaTime);
