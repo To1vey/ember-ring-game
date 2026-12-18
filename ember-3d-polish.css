@@ -1,7 +1,24 @@
-#minimap{display:block;position:fixed;left:auto;right:30px;top:115px;bottom:auto;width:155px;height:155px;border:1px solid #8d9b7555;border-radius:50%;background:#142018bb;box-shadow:0 5px 20px #0003;opacity:.9;cursor:default;pointer-events:none}
-.quality{right:30px;top:282px;display:flex;gap:7px;color:#98a78d;font-size:10px}.quality select{color:#c9d3b8;background:#253124;border:1px solid #647052;padding:4px}.quality button{font-size:10px;padding:5px 8px}
-#combatBanner{position:fixed;left:50%;top:28%;transform:translateX(-50%);text-align:center;z-index:5;pointer-events:none;animation:banner .8s ease-out forwards}#combatBanner small{display:block;color:#f7d18d;font:10px Consolas;letter-spacing:5px}#combatBanner strong{font:40px Georgia,"Microsoft YaHei";color:#fff0c4;text-shadow:0 0 30px #f1ba5e}
-#victoryPanel{position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);padding:35px 55px;text-align:center;background:#17231cf2;border:1px solid #bba36e;box-shadow:0 20px 80px #0009}#victoryPanel small{font:9px Consolas;color:var(--gold);letter-spacing:4px}#victoryPanel h2{font:38px Georgia,"Microsoft YaHei";margin:18px}#victoryPanel p{color:#a5b398;font-size:12px}#victoryPanel button{padding:11px 25px;background:#b99b62;color:#1d281c;border-color:var(--gold)}
+#minimap{display:block;position:fixed;left:auto;right:26px;top:66px;bottom:auto;width:132px;height:132px;border:1px solid #8d9b7555;border-radius:50%;background:#142018bb;box-shadow:0 5px 20px #0003;opacity:.9;cursor:default;pointer-events:none}
+.quality{right:26px;top:206px;display:flex;align-items:center;gap:5px;color:#98a78d;font-size:9px}
+.quality label{display:flex;align-items:center;gap:3px;font-size:9px;color:#98a78d;white-space:nowrap}
+.quality select{color:#c9d3b8;background:#223024cc;border:1px solid #647052;padding:2px 3px;font-size:9px;border-radius:0}
+.quality button{font-size:9px;padding:3px 7px;background:#162119c9;border:1px solid var(--line);color:#b7c3a9;border-radius:0}
+.quality input[type=checkbox]{margin:0;width:10px;height:10px;accent-color:var(--gold)}
+#combatBanner{position:fixed;left:50%;top:26%;transform:translateX(-50%);text-align:center;z-index:5;pointer-events:none;animation:banner .8s ease-out forwards}
+#combatBanner small{display:block;color:#f7d18d;font:10px Consolas;letter-spacing:5px}
+#combatBanner strong{font:40px Georgia,"Microsoft YaHei";color:#fff0c4;text-shadow:0 0 30px #f1ba5e}
+#victoryPanel{position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);padding:35px 55px;text-align:center;background:#17231cf2;border:1px solid #bba36e;box-shadow:0 20px 80px #0009}
+#victoryPanel small{font:9px Consolas;color:var(--gold);letter-spacing:4px}
+#victoryPanel h2{font:38px Georgia,"Microsoft YaHei";margin:18px}
+#victoryPanel p{color:#a5b398;font-size:12px}
+#victoryPanel button{padding:11px 25px;background:#b99b62;color:#1d281c;border-color:var(--gold)}
 @keyframes banner{0%{opacity:0;transform:translate(-50%,15px) scale(.8)}20%{opacity:1;transform:translate(-50%,0) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-15px) scale(1.03)}}
-@media(max-width:1000px){#minimap{right:16px;top:100px;width:125px;height:125px}.quality{right:16px;top:234px}}
-@media(max-width:650px){#minimap,.quality{display:none}}
+@media(max-width:1100px){
+  #minimap{right:14px;top:56px;width:112px;height:112px}
+  .quality{right:14px;top:174px}
+}
+@media(max-width:650px){
+  #minimap{display:none}
+  .quality{top:52px;right:12px}
+  .quality label:first-child,.quality #cameraButton{display:none}
+}

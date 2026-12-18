@@ -2,7 +2,7 @@ export function createEmberHome({game,onStart,onRestart,comfort}){
   const style=document.createElement('link');style.rel='stylesheet';style.href='./ember-home.css';document.head.appendChild(style);
   const root=document.createElement('div');root.innerHTML=`
   <section id="homeScreen" aria-label="游戏主页">
-    <header class="home-header"><div class="home-brand"><span>ᚱ</span><div><b>EMBER RING</b><small>AN ORIGINAL COMBAT PROTOTYPE</small></div></div><span class="home-version">V3.1 / LOCAL BUILD</span></header>
+    <header class="home-header"><div class="home-brand"><span>ᚱ</span><div><b>EMBER RING</b><small>AN ORIGINAL COMBAT PROTOTYPE</small></div></div><span class="home-version">V3.4 / LOCAL BUILD</span></header>
     <main class="home-content"><div class="home-kicker">ASHEN FIELD AWAITS</div><h1>余烬环场<span>为最后一簇火而战</span></h1><p class="home-description">搜刮武器，读懂攻击，在终圈之前完成你的构筑。<br><b>招架</b>普通攻击积攒破势，<b>闪避</b>精英重击。<br>每一次回收与出手，都将改变这场试炼。</p>
       <div class="home-actions"><button id="startGame" class="start">进入环场 <span>↗</span></button><button id="guideButton" class="secondary">作战指南</button></div>
       <div class="home-options"><label>鼠标灵敏度 <output id="sensitivityValue">55%</output><input id="sensitivityInput" type="range" min="15" max="100" step="5" value="55" aria-label="鼠标灵敏度"></label><label class="home-check"><input id="comfortInput" type="checkbox" checked> 舒缓镜头</label></div>
