@@ -25,7 +25,6 @@ export function polishEmber({ game, scene, camera, renderer, world, scale }) {
   const flames=[];
   for(const[x,z]of[[-7,-7],[7,-7],[-7,7],[7,7]]){const brazier=new THREE.Group();brazier.position.set(x,0,z);arena.add(brazier);mesh(new THREE.CylinderGeometry(.32,.5,.8,6),0x565b49,brazier,0,.4,0);mesh(new THREE.CylinderGeometry(.48,.3,.22,8),0x66593c,brazier,0,.85,0);const flame=mesh(new THREE.ConeGeometry(.2,.65,5),new THREE.MeshBasicMaterial({color:0xffbc5d}),brazier,0,1.25,0);flame.castShadow=false;const glow=new THREE.PointLight(0xffad53,4,8,2);glow.position.set(0,1.5,0);brazier.add(glow);flames.push({flame,glow,phase:x+z});}
   const playerRing=mesh(new THREE.RingGeometry(.68,.77,32),new THREE.MeshBasicMaterial({color:0xffd587,transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false}),scene,0,.08,0);playerRing.rotation.x=-Math.PI/2;playerRing.castShadow=false;
-  const cape=mesh(new THREE.ConeGeometry(.58,1.35,4,1,true),0x365e58,scene);cape.rotation.x=-.25;
   const enemyRings=game.bots.map(bot=>{const ring=mesh(new THREE.RingGeometry(.64,.71,24),new THREE.MeshBasicMaterial({color:bot.archer?0xe6b376:0xc77962,transparent:true,opacity:.45,side:THREE.DoubleSide,depthWrite:false}),scene);ring.rotation.x=-Math.PI/2;ring.castShadow=false;return ring;});
   const particleGeometry=new THREE.TetrahedronGeometry(.065);
   const particleMaterial=new THREE.MeshBasicMaterial({color:0xffd082,transparent:true});
@@ -44,7 +43,6 @@ export function polishEmber({ game, scene, camera, renderer, world, scale }) {
     if(game.stats.empoweredSkills>lastStats.empoweredSkills){hitStop=.075;shake=.4;}
     lastStats={kills:game.stats.kills,parries:game.stats.parries,skills:game.stats.skills,empoweredSkills:game.stats.empoweredSkills};
     const player=world(game.player);playerRing.position.set(player.x,.08,player.z);playerRing.material.opacity=.55+Math.sin(game.time*3)*.15;
-    cape.position.set(player.x-game.player.aimX*.3,1.12,player.z-game.player.aimY*.3);cape.rotation.y=Math.atan2(game.player.aimX,game.player.aimY);cape.rotation.z=Math.sin(game.time*5)*.045;
     game.bots.forEach((bot,index)=>{if(!enemyRings[index]){const ring=mesh(new THREE.RingGeometry(.64,.71,24),new THREE.MeshBasicMaterial({color:bot.archer?0xe6b376:0xc77962,transparent:true,opacity:.45,side:THREE.DoubleSide,depthWrite:false}),scene);ring.rotation.x=-Math.PI/2;ring.castShadow=false;enemyRings.push(ring);}const ring=enemyRings[index];ring.visible=bot.alive;if(bot.alive){const position=world(bot);ring.position.set(position.x,.065,position.z);ring.material.opacity=bot.windup>0?.85:.35;}});
     flames.forEach(({flame,glow,phase})=>{const wave=Math.sin(game.time*9+phase);flame.scale.y=1+wave*.16;flame.rotation.y+=deltaTime*2;glow.intensity=3.6+wave*.6;});
     slashLife=Math.max(0,slashLife-deltaTime);slash.material.opacity=slashLife>0?slashLife/.18*.75:0;if(slashLife>0){slash.position.set(player.x,.75,player.z);slash.scale.setScalar(1+(.18-slashLife)*2);}
