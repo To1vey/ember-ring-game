@@ -1,11 +1,13 @@
 import * as THREE from './vendor/three.module.js';
+import { GLTFLoader } from './vendor/GLTFLoader.js';
+import { clone as cloneSkeleton } from './vendor/SkeletonUtils.js';
 import { polishEmber } from './ember-3d-polish.js';
 import { createExpansionUI } from './ember-expansion-ui.js';
 import { createEmberHome } from './ember-home.js';
 
 const game = new window.EmberExpansion.ExpandedGame();
 const $ = id => document.getElementById(id);
-const ids = ['aliveCount','timer','zoneStatus','weaponIcon','weaponName','weaponDescription','crossbowSlot','potionSlot','skillStatus','skillFill','skillDescription','momentumText','parryStatus','skillButton','parryStats','skillStats','chestStats','blockedStats','toast','interactPrompt','helpOverlay','helpButton','closeHelp','startPlaying','restartButton','soundToggle','motionToggle','parryInput','skillInput','radiusInput','momentumInput','parryOutput','skillOutput','radiusOutput','momentumOutput','defaultsButton'];
+const ids = ['aliveCount','timer','zoneStatus','weaponIcon','weaponName','weaponDescription','crossbowSlot','potionSlot','skillStatus','skillFill','skillDescription','momentumText','parryStatus','skillButton','parryStats','reflectionStats','skillStats','chestStats','blockedStats','toast','bufferPrompt','interactPrompt','helpOverlay','helpButton','closeHelp','startPlaying','restartButton','soundToggle','motionToggle','parryInput','skillInput','radiusInput','momentumInput','parryOutput','skillOutput','radiusOutput','momentumOutput','defaultsButton'];
 const ui = Object.fromEntries(ids.map(id => [id,$(id)]));
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x1d302b);
@@ -42,16 +44,17 @@ for(const[x,z]of[[-12,-9],[14,-6],[-13,12],[11,13]]){rock(x,z,1.3);const ruin=ne
 
 function createCharacter(player=false,archer=false){
   const group=new THREE.Group(),body=new THREE.Group();group.add(body);
+  const procedural=new THREE.Group();body.add(procedural);
   const armor=player?0xb3b99b:archer?0x825b48:0x864d44,cloth=player?0x425d52:0x393f35;
-  mesh(new THREE.CylinderGeometry(.48,.6,.95,6),armor,body,[0,1.2,0]);
-  mesh(new THREE.CylinderGeometry(.53,.53,.16,6),0x4d4533,body,[0,.91,0]);
-  mesh(new THREE.DodecahedronGeometry(.4,0),0xb99c76,body,[0,1.95,0]);
-  mesh(new THREE.CylinderGeometry(.44,.49,.4,6),player?0x62766c:0x46423a,body,[0,2.1,0]);
-  mesh(new THREE.BoxGeometry(.62,.09,.13),player?0xe4c378:0xe19665,body,[0,2.02,.35]);
-  const leftLeg=mesh(new THREE.CylinderGeometry(.17,.21,.65,5),cloth,body,[-.26,.43,0]);
-  const rightLeg=mesh(new THREE.CylinderGeometry(.17,.21,.65,5),cloth,body,[.26,.43,0]);
+  mesh(new THREE.CylinderGeometry(.48,.6,.95,6),armor,procedural,[0,1.2,0]);
+  mesh(new THREE.CylinderGeometry(.53,.53,.16,6),0x4d4533,procedural,[0,.91,0]);
+  mesh(new THREE.DodecahedronGeometry(.4,0),0xb99c76,procedural,[0,1.95,0]);
+  mesh(new THREE.CylinderGeometry(.44,.49,.4,6),player?0x62766c:0x46423a,procedural,[0,2.1,0]);
+  mesh(new THREE.BoxGeometry(.62,.09,.13),player?0xe4c378:0xe19665,procedural,[0,2.02,.35]);
+  const leftLeg=mesh(new THREE.CylinderGeometry(.17,.21,.65,5),cloth,procedural,[-.26,.43,0]);
+  const rightLeg=mesh(new THREE.CylinderGeometry(.17,.21,.65,5),cloth,procedural,[.26,.43,0]);
   mesh(new THREE.BoxGeometry(.36,.19,.54),0x33392f,leftLeg,[0,-.29,.1]);mesh(new THREE.BoxGeometry(.36,.19,.54),0x33392f,rightLeg,[0,-.29,.1]);
-  mesh(new THREE.SphereGeometry(.26,6,4),armor,body,[-.59,1.52,0]);mesh(new THREE.SphereGeometry(.26,6,4),armor,body,[.59,1.52,0]);
+  mesh(new THREE.SphereGeometry(.26,6,4),armor,procedural,[-.59,1.52,0]);mesh(new THREE.SphereGeometry(.26,6,4),armor,procedural,[.59,1.52,0]);
   const weapon=new THREE.Group();weapon.position.set(.68,1.27,.18);body.add(weapon);
   const blade=mesh(new THREE.BoxGeometry(.12,1.05,.07),0xd2d9c2,weapon,[0,.32,.35]);blade.rotation.x=Math.PI/2;
   mesh(new THREE.BoxGeometry(.42,.09,.1),0x9a8353,weapon,[0,0,.14]);mesh(new THREE.CylinderGeometry(.06,.06,.4,6),0x544731,weapon,[0,-.15,0]);
@@ -61,12 +64,76 @@ function createCharacter(player=false,archer=false){
   const alert=makeText('!', '#ffd080',100,100);alert.position.set(0,3.2,0);alert.scale.set(.65,.65,1);alert.visible=false;group.add(alert);
   const hp=makeText('', '#e9eccf',200,32);hp.position.set(0,2.75,0);hp.scale.set(1.6,.26,1);group.add(hp);
   const momentum=new THREE.Group();group.add(momentum);for(let index=0;index<2;index++){const pip=mesh(new THREE.OctahedronGeometry(.15),new THREE.MeshBasicMaterial({color:0xffd17d}),momentum,[0,0,0]);pip.userData.index=index;pip.visible=false;}
-  return{group,body,leftLeg,rightLeg,weapon,blade,crossbow,ring,shield,alert,hp,momentum};
+  return{group,body,procedural,leftLeg,rightLeg,weapon,blade,crossbow,ring,shield,alert,hp,momentum,isPlayer:player};
 }
 function makeText(text,color='#ffffff',width=256,height=64){const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const context=canvas.getContext('2d');const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));sprite.userData={canvas,context,texture};setText(sprite,text,color);return sprite;}
 function setText(sprite,text,color='#ffffff'){if(sprite.userData.text===`${text}${color}`)return;const{canvas,context,texture}=sprite.userData;context.clearRect(0,0,canvas.width,canvas.height);context.font=`bold ${Math.floor(canvas.height*.72)}px Segoe UI,Microsoft YaHei`;context.textAlign='center';context.textBaseline='middle';context.fillStyle='rgba(8,18,12,.75)';context.fillText(text,canvas.width/2+2,canvas.height/2+2);context.fillStyle=color;context.fillText(text,canvas.width/2,canvas.height/2);texture.needsUpdate=true;sprite.userData.text=`${text}${color}`;}
 const playerModel=createCharacter(true);scene.add(playerModel.group);
-const botModels=[];function syncBotModels(){while(botModels.length<game.bots.length){const bot=game.bots[botModels.length],model=createCharacter(false,bot.archer);if(bot.elite){model.group.scale.setScalar(1.18);model.alert.scale.set(.85,.85,1);const crown=mesh(new THREE.ConeGeometry(.32,.35,5),0xd7a45e,model.body,[0,2.55,0]);crown.rotation.y=Math.PI;}scene.add(model.group);botModels.push(model);}}syncBotModels();
+const botModels=[];
+const CHARACTER_ASSET_URLS={knight:'assets/models/Knight.glb',warrior:'assets/models/Skeleton_Warrior.glb',rogue:'assets/models/Skeleton_Rogue.glb',mage:'assets/models/Skeleton_Mage.glb'};
+const characterAssets={},pendingCharacterModels=[];
+function setLoopAnim(model,name,timeScale=1){
+  if(!model.clipActions)return;
+  const next=model.clipActions[name]||model.clipActions.Idle;if(!next)return;
+  if(model.loopName===name){next.setEffectiveTimeScale(timeScale);return;}
+  const previous=model.curLoop&&model.curLoop!==next?model.curLoop:model.fadingOut;
+  next.reset();next.setLoop(THREE.LoopRepeat,Infinity);next.clampWhenFinished=false;next.setEffectiveTimeScale(timeScale);next.setEffectiveWeight(1);next.play();
+  if(previous&&previous!==next&&!model.oneShot)previous.fadeOut(.2);
+  next.fadeIn(.15);
+  model.fadingOut=null;
+  model.curLoop=next;model.loopName=name;
+}
+function playOneShotAnim(model,name,timeScale=1,duration=0){
+  if(!model.clipActions)return;
+  const action=model.clipActions[name]||model.clipActions.Idle;if(!action)return;
+  if(model.oneShot&&model.oneShot!==action)model.oneShot.stop();
+  if(model.curLoop)model.curLoop.fadeOut(.08);
+  model.loopName=null;model.fadingOut=null;
+  action.reset();action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;action.setEffectiveTimeScale(timeScale);action.setEffectiveWeight(1);action.fadeIn(.06).play();
+  model.oneShot=action;model.oneShotLeft=duration||action.getClip().duration/timeScale;
+}
+function releaseOneShot(model){
+  if(!model.oneShot)return;
+  const finished=model.oneShot;
+  model.oneShot=null;model.oneShotLeft=0;
+  if(model.curLoop){model.curLoop.stop();model.curLoop=null;model.loopName=null;}
+  model.fadingOut=model.dead?null:finished;
+}
+function attachCharacterAsset(model,asset){
+  if(!asset||model.assetRoot)return;
+  const root=cloneSkeleton(asset.scene);
+  root.traverse(object=>{if(object.isMesh||object.isSkinnedMesh){object.castShadow=true;object.receiveShadow=true;object.frustumCulled=false;if(object.material)object.material=object.material.clone();}});
+  model.body.add(root);
+  model.procedural.visible=false;
+  model.assetRoot=root;
+  model.mixer=new THREE.AnimationMixer(root);
+  model.clipActions={};
+  for(const clip of asset.animations)model.clipActions[clip.name]=model.mixer.clipAction(clip);
+  const slot=root.getObjectByName('handslot.r')||root.getObjectByName('hand.r');
+  if(slot){model.body.remove(model.weapon);slot.add(model.weapon);model.weapon.position.set(0,0,0);model.weapon.rotation.set(0,0,0);model.weapon.scale.setScalar(.92);}
+  model.curLoop=null;model.loopName=null;model.oneShot=null;model.oneShotLeft=0;model.dead=false;
+  setLoopAnim(model,model.isPlayer?'Idle':'Idle_Combat',1);
+}
+function requestCharacterAsset(model,key){
+  model.assetKey=key;
+  if(characterAssets[key])attachCharacterAsset(model,characterAssets[key]);
+  else pendingCharacterModels.push(model);
+}
+for(const[key,url]of Object.entries(CHARACTER_ASSET_URLS)){
+  new GLTFLoader().load(url,asset=>{characterAssets[key]=asset;for(const model of pendingCharacterModels)if(model.assetKey===key)attachCharacterAsset(model,asset);},undefined,()=>{});
+}
+requestCharacterAsset(playerModel,'knight');
+let attackVariant=0;
+function playPlayerAnim(type){
+  if(!playerModel.clipActions)return;
+  if(type==='attack'){
+    if(game.player.weapon==='crossbow')playOneShotAnim(playerModel,'1H_Ranged_Shoot',1.9,.30);
+    else{const clips=['1H_Melee_Attack_Slice_Horizontal','1H_Melee_Attack_Chop','1H_Melee_Attack_Slice_Diagonal'];playOneShotAnim(playerModel,clips[attackVariant++%clips.length],2.1,.28);}
+  }else if(type==='dodge')playOneShotAnim(playerModel,'Dodge_Forward',1.8,.32);
+  else if(type==='skill')playOneShotAnim(playerModel,'2H_Melee_Attack_Spin',1.6,.5);
+  else if(type==='interact')playOneShotAnim(playerModel,'Interact',1.6,.35);
+}
+function syncBotModels(){while(botModels.length<game.bots.length){const index=botModels.length,bot=game.bots[index],model=createCharacter(false,bot.archer);if(bot.elite){model.group.scale.setScalar(1.18);model.alert.scale.set(.85,.85,1);const crown=mesh(new THREE.ConeGeometry(.32,.35,5),0xd7a45e,model.body,[0,2.55,0]);crown.rotation.y=Math.PI;}scene.add(model.group);botModels.push(model);requestCharacterAsset(model,bot.elite?'warrior':bot.archer?'mage':index%4===2?'warrior':'rogue');}}syncBotModels();
 function chestModel(chest){const group=new THREE.Group();const base=mesh(new THREE.BoxGeometry(1.15,.6,.8),0x745334,group,[0,.4,0]);mesh(new THREE.BoxGeometry(1.19,.09,.84),0xb69853,group,[0,.42,0]);const lid=new THREE.Group();lid.position.set(0,.72,-.35);group.add(lid);mesh(new THREE.BoxGeometry(1.17,.34,.8),0x967146,lid,[0,0,.35]);mesh(new THREE.BoxGeometry(.17,.35,.1),0xe7bd72,group,[0,.57,.43]);const glow=new THREE.PointLight(0xffc667,1.3,4);glow.position.set(0,1.2,0);group.add(glow);const pos=world(chest);group.position.copy(pos);scene.add(group);return{group,lid,glow};}
 const chestModels=game.chests.map(chestModel);
 const expansionUI=createExpansionUI({game,scene,world,THREE,toast,tone});
@@ -87,22 +154,26 @@ function tone(frequency,duration=.07,type='sine',volume=.025,delay=0){if(!ui.sou
 let toastTimeout;function toast(message){clearTimeout(toastTimeout);ui.toast.textContent=message;ui.toast.classList.add('visible');toastTimeout=setTimeout(()=>ui.toast.classList.remove('visible'),1500);}
 function processEvents(){for(const event of game.consumeEvents()){const bot=event.botId?game.bots.find(item=>item.id===event.botId):null;
 if(event.type==='parrySuccess'){tone(740,.1,'square',.04);tone(1100,.15,'triangle',.04,.05);toast(`完美招架 · 破势 ${event.momentum} / ${game.config.maxMomentum}`);spawnBurst(world(game.player),0xffdc8c,24);if(bot)floatingText(world(bot),'PARRY');}
+else if(event.type==='reflect'){const target=game.bots.find(item=>item.id===event.targetId);toast('完美招架 · 弩箭弹反！');if(target)floatingText(world(target),'REFLECT','#9de7ef');tone(1280,.14,'triangle',.045,.05);}
+else if(event.type==='shieldBreak'){toast('护盾破碎 · 精英失衡 1.6 秒');if(bot){floatingText(world(bot),'破盾','#f8d48a');spawnBurst(world(bot),0xf6d18c,30);}tone(190,.18,'square',.04);}
 else if(event.type==='swing')tone(180,.07,'sawtooth');else if(event.type==='shoot')tone(390,.06,'square');
-else if(event.type==='hit'&&bot){spawnBurst(world(bot),event.source==='skill'?0xf3b76b:0xd7e4bd,12);floatingText(world(bot),String(event.amount));tone(260,.05,'square',.02);}
+else if(event.type==='hit'&&bot){spawnBurst(world(bot),event.source==='skill'?0xf3b76b:event.source==='reflect'?0x9de7ef:0xd7e4bd,12);floatingText(world(bot),String(event.amount));tone(260,.05,'square',.02);}
 else if(event.type==='skill'){const ring=mesh(new THREE.RingGeometry(.8,1,64),new THREE.MeshBasicMaterial({color:event.empowered?0xffcc79:0xdfbd79,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}),scene,[game.player.x?world(game.player).x:0,.08,world(game.player).z]);ring.rotation.x=-Math.PI/2;effects.push({kind:'skill',mesh:ring,age:0,life:.45,radius:(event.empowered?game.config.empoweredRadius:game.config.skillRadius)*scale});tone(event.empowered?110:160,.2,'sawtooth',.04);toast(event.empowered?'破势释放 · 强化余烬震击':'余烬震击');}
 else if(event.type==='loot'){const names={crossbow:'获得手弩 · 左键射击',potion:'获得药剂 ×1',rune:'符文共鸣 · 战技冷却重置'};toast(names[event.kind]);tone(523,.12,'triangle');tone(784,.2,'triangle',.04,.1);}
-else if(event.type==='blocked')toast(event.reason);else if(event.type==='hurt')toast('受击 · 训练模式体力无限');else if(event.type==='momentumExpired')toast('破势消散 · 可通过招架重新积累');else if(event.type==='dodge')tone(240,.08);
+else if(event.type==='blocked')toast(bufferedInput?`${event.reason} · 已预输入`:event.reason);else if(event.type==='hurt')toast('受击 · 训练模式体力无限');else if(event.type==='momentumExpired')toast('破势消散 · 可通过招架重新积累');else if(event.type==='dodge')tone(240,.08);
 else if(event.type==='evade'){toast('闪避成功');tone(540,.06,'triangle');}
 else if(event.type==='win'){tone(392,.15,'triangle');tone(523,.15,'triangle',.04,.13);tone(659,.3,'triangle',.04,.26);toast('环场制霸 · 按 R 再次部署');}
 }}
 function updateUI(){const alive=game.bots.filter(bot=>bot.alive).length,p=game.player;ui.aliveCount.textContent=String(alive).padStart(2,'0');ui.timer.textContent=`${Math.floor(game.time/60).toString().padStart(2,'0')}:${Math.floor(game.time%60).toString().padStart(2,'0')}`;ui.zoneStatus.textContent=game.zone.phase==='探索阶段'?`安全区稳定 · ${Math.max(0,Math.ceil(game.config.zoneShrinkStart-game.time))} 秒后收缩`:`${game.zone.phase} · ${Math.round(game.zone.radius)}`;
 ui.weaponIcon.textContent=p.weapon==='crossbow'?'⌖':'†';ui.weaponName.textContent=p.weapon==='crossbow'?'游侠手弩':'佣兵长剑';ui.weaponDescription.textContent=p.weapon==='crossbow'?'远程直线射击 · 2 点伤害':'近战扇形攻击 · 2 点伤害';ui.crossbowSlot.textContent=p.weapon==='crossbow'?'已装备':'未获取';ui.potionSlot.textContent=`×${p.potions}`;
 ui.skillStatus.textContent=p.skillCooldown>0?`${p.skillCooldown.toFixed(1)}s`:p.momentum>=game.config.maxMomentum?'EMPOWERED':'READY';ui.skillFill.style.width=`${Math.max(0,1-p.skillCooldown/game.config.skillCooldown)*100}%`;ui.skillDescription.textContent=p.momentum>=game.config.maxMomentum?'破势已满 · 4 点伤害 + 眩晕':'范围冲击 · 2 点伤害';ui.momentumText.textContent=`${p.momentum} / ${game.config.maxMomentum}`;document.querySelectorAll('.passive i').forEach((pip,index)=>pip.classList.toggle('active',index<p.momentum));ui.parryStatus.textContent=p.parryLeft>0?'招架判定中':p.parryCooldown>0?`右键 / F · ${p.parryCooldown.toFixed(1)}s`:'右键 / F 招架 · 就绪';ui.skillButton.disabled=p.skillCooldown>0||game.roundWon||paused;
-ui.parryStats.textContent=game.stats.parries;ui.skillStats.textContent=game.stats.empoweredSkills;ui.chestStats.textContent=`${game.stats.chests} / 3`;ui.blockedStats.textContent=game.stats.blocked;ui.interactPrompt.classList.toggle('hidden',!game.chests.some(chest=>!chest.opened&&Math.hypot(chest.x-p.x,chest.y-p.y)<58));}
-const keys=new Set();let paused=false,helpOpen=false,lastTime=0,accumulator=0,previousFocus,attackAnimation=0;
-function action(type){if(paused||helpOpen||game.pendingChoices)return;const result=game[type]();if(result?.ok!==false)polish.combatAction(type);processEvents();updateUI();expansionUI.refresh();if(type==='attack')attackAnimation=.2;}
-function restart(){game.reset();syncBotModels();keys.clear();effects.splice(0).forEach(effect=>{scene.remove(effect.mesh);effect.mesh.geometry?.dispose();if(effect.mesh.material){const materials=Array.isArray(effect.mesh.material)?effect.mesh.material:[effect.mesh.material];for(const material of materials){material.map?.dispose();material.dispose();}}});for(const model of projectileModels.values()){scene.remove(model);model.geometry.dispose();model.material.dispose();}projectileModels.clear();paused=false;accumulator=0;processEvents();updateUI();expansionUI.refresh();toast('3D 环场部署完成 · 搜刮并击败敌人获取强化');}
-const home=createEmberHome({game,comfort,onStart:()=>{keys.clear();accumulator=0;lastTime=0;},onRestart:()=>restart()});
+ui.parryStats.textContent=game.stats.parries;ui.reflectionStats.textContent=game.stats.reflections;ui.skillStats.textContent=game.stats.empoweredSkills;ui.chestStats.textContent=`${game.stats.chests} / 3`;ui.blockedStats.textContent=game.stats.blocked;ui.interactPrompt.classList.toggle('hidden',!game.chests.some(chest=>!chest.opened&&Math.hypot(chest.x-p.x,chest.y-p.y)<58));ui.bufferPrompt.classList.toggle('hidden',!bufferedInput);if(bufferedInput)ui.bufferPrompt.textContent=`预输入 · ${({attack:'攻击',parry:'招架',dodge:'闪避',skill:'战技'})[bufferedInput.type]}`;}
+const keys=new Set(),COOLDOWN_ACTIONS=new Set(['attack','parry','dodge','skill']),INPUT_BUFFER=.15;let paused=false,helpOpen=false,lastTime=0,accumulator=0,previousFocus,attackAnimation=0,bufferedInput=null;
+function actionReady(type){const p=game.player;return type==='attack'?p.attackCooldown<=0:type==='parry'?p.parryCooldown<=0:type==='dodge'?p.dodgeCooldown<=0:type==='skill'?p.skillCooldown<=0:false;}
+function action(type,fromBuffer=false){if(paused||helpOpen||game.pendingChoices)return;const result=game[type]();if(result?.ok!==false){bufferedInput=null;polish.combatAction(type);playPlayerAnim(type);if(type==='attack')attackAnimation=.2;}else if(!fromBuffer&&COOLDOWN_ACTIONS.has(type)&&/冷却|恢复中|尚未恢复/.test(result.reason||'')){bufferedInput={type,left:INPUT_BUFFER};}processEvents();updateUI();expansionUI.refresh();}
+function consumeBufferedInput(deltaTime){if(!bufferedInput||!home.playing||paused||helpOpen||game.pendingChoices)return;bufferedInput.left-=deltaTime;if(bufferedInput.left<=0){bufferedInput=null;return;}if(actionReady(bufferedInput.type))action(bufferedInput.type,true);}
+function restart(){game.reset();syncBotModels();keys.clear();bufferedInput=null;effects.splice(0).forEach(effect=>{scene.remove(effect.mesh);effect.mesh.geometry?.dispose();if(effect.mesh.material){const materials=Array.isArray(effect.mesh.material)?effect.mesh.material:[effect.mesh.material];for(const material of materials){material.map?.dispose();material.dispose();}}});for(const model of projectileModels.values()){scene.remove(model);model.geometry.dispose();model.material.dispose();}projectileModels.clear();paused=false;accumulator=0;processEvents();updateUI();expansionUI.refresh();toast('3D 环场部署完成 · 搜刮并击败敌人获取强化');}
+const home=createEmberHome({game,comfort,onStart:()=>{keys.clear();bufferedInput=null;accumulator=0;lastTime=0;},onRestart:()=>restart()});
 window.EmberHome=home;
 function setHelp(open){helpOpen=open;ui.helpOverlay.classList.toggle('hidden',!open);keys.clear();if(open){previousFocus=document.activeElement;ui.closeHelp.focus();}else(previousFocus||renderer.domElement).focus?.();}
 renderer.domElement.addEventListener('pointermove',event=>{pointer.x=event.clientX/innerWidth*2-1;pointer.y=-(event.clientY/innerHeight)*2+1;raycaster.setFromCamera(pointer,camera);if(raycaster.ray.intersectPlane(groundPlane,aimPoint)){aimMarker.position.lerp(new THREE.Vector3(aimPoint.x,.04,aimPoint.z),.25);}});
@@ -114,17 +185,48 @@ function updateModels(deltaTime){
   if(window.EmberHome?.playing&&!game.pendingChoices){raycaster.setFromCamera(pointer,camera);if(raycaster.ray.intersectPlane(groundPlane,aimPoint)){const desiredAngle=Math.atan2(aimPoint.z/scale+350-game.player.y,aimPoint.x/scale+540-game.player.x);let difference=Math.atan2(Math.sin(desiredAngle-smoothedAim),Math.cos(desiredAngle-smoothedAim));smoothedAim+=difference*Math.min(1,deltaTime*(2+comfort.sensitivity*8));game.aim(game.player.x+Math.cos(smoothedAim)*100,game.player.y+Math.sin(smoothedAim)*100);}}
   const playerPosition=world(game.player);playerModel.group.position.copy(playerPosition);playerModel.group.rotation.y=Math.atan2(game.player.aimX,game.player.aimY);playerModel.shield.material.opacity=game.player.parryLeft>0?.25:0;playerModel.crossbow.visible=game.player.weapon==='crossbow';playerModel.blade.visible=game.player.weapon!=='crossbow';
   playerModel.momentum.children.forEach((pip,index)=>{pip.visible=index<game.player.momentum;const angle=game.time*2+index*Math.PI;pip.position.set(Math.cos(angle),2.45,Math.sin(angle));});
-  attackAnimation=Math.max(0,attackAnimation-deltaTime);playerModel.weapon.rotation.x=attackAnimation>0?-Math.sin(attackAnimation/.2*Math.PI)*1.5:0;
-  const moving=[...keys].some(key=>['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key));const swing=moving?Math.sin(game.time*11)*.4:0;playerModel.leftLeg.rotation.x=swing;playerModel.rightLeg.rotation.x=-swing;playerModel.body.position.y=moving?Math.abs(Math.sin(game.time*11))*.06:Math.sin(game.time*2)*.025;
-  game.bots.forEach((bot,index)=>{const model=botModels[index];model.group.visible=bot.alive;if(!bot.alive)return;model.group.position.copy(world(bot));model.group.rotation.y=Math.atan2(game.player.x-bot.x,game.player.y-bot.y);model.alert.visible=bot.windup>0;setText(model.alert,bot.attackType==='heavy'?'✦':'!',bot.attackType==='heavy'?'#ff7969':'#ffd080');model.ring.material.color.setHex(bot.attackType==='heavy'?0xff695b:0xefb665);model.ring.material.opacity=bot.windup>0?.65:0;model.ring.scale.setScalar(bot.windup>0?1+(1-bot.windup/(bot.archer?.75:bot.elite?1.05:.6))*.4:1);setText(model.hp,`${bot.elite?'精英 ':''}${Math.ceil(bot.hp)} / ${bot.maxHp}${bot.shield>0?' ◈'+bot.shield:''}`,bot.elite?'#ffc17b':bot.archer?'#efbb82':'#d2dfae');model.body.position.y=bot.stun>0?-.25:Math.sin(game.time*3+bot.phase)*.025;model.body.rotation.z=bot.stun>0?.2:0;});
+  const moving=[...keys].some(key=>['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key));
+  attackAnimation=Math.max(0,attackAnimation-deltaTime);
+  if(playerModel.assetRoot){
+    playerModel.body.position.y=0;
+    if(playerModel.oneShotLeft>0){playerModel.oneShotLeft-=deltaTime;if(playerModel.oneShotLeft<=0&&deltaTime>0)releaseOneShot(playerModel);}
+    if(playerModel.oneShotLeft<=0){if(game.player.parryLeft>0)setLoopAnim(playerModel,'Block',1.7);else if(moving)setLoopAnim(playerModel,'Running_A',1.3);else setLoopAnim(playerModel,'Idle',1);}
+    playerModel.mixer.update(deltaTime);
+  }else{
+    playerModel.weapon.rotation.x=attackAnimation>0?-Math.sin(attackAnimation/.2*Math.PI)*1.5:0;
+    const swing=moving?Math.sin(game.time*11)*.4:0;playerModel.leftLeg.rotation.x=swing;playerModel.rightLeg.rotation.x=-swing;playerModel.body.position.y=moving?Math.abs(Math.sin(game.time*11))*.06:Math.sin(game.time*2)*.025;
+  }
+  game.bots.forEach((bot,index)=>{
+    const model=botModels[index];
+    if(bot.alive&&model.dead){model.dead=false;model.deathLeft=0;model.windupPrev=0;model.flashPrev=0;model.lastX=bot.x;model.lastY=bot.y;if(model.mixer)model.mixer.stopAllAction();model.curLoop=null;model.loopName=null;model.oneShot=null;model.oneShotLeft=0;model.fadingOut=null;model.group.visible=true;}
+    if(!bot.alive){
+      if(!model.dead){model.dead=true;model.group.visible=true;playOneShotAnim(model,'Death_A',1.25);model.deathLeft=1.05;}
+      if(model.dead){if(model.oneShotLeft>0){model.oneShotLeft-=deltaTime;if(model.oneShotLeft<=0&&deltaTime>0){model.oneShot=null;model.oneShotLeft=0;}}if(model.deathLeft>0){model.deathLeft-=deltaTime;if(model.deathLeft<=0)model.group.visible=false;}if(model.mixer)model.mixer.update(deltaTime);}
+      return;
+    }
+    model.group.visible=true;model.group.position.copy(world(bot));model.group.rotation.y=Math.atan2(game.player.x-bot.x,game.player.y-bot.y);model.alert.visible=bot.windup>0;setText(model.alert,bot.attackType==='heavy'?'✦':'!',bot.attackType==='heavy'?'#ff7969':'#ffd080');model.ring.material.color.setHex(bot.attackType==='heavy'?0xff695b:0xefb665);model.ring.material.opacity=bot.windup>0?.65:0;model.ring.scale.setScalar(bot.windup>0?1+(1-bot.windup/(bot.archer?.75:bot.elite?1.05:.6))*.4:1);const shieldActive=bot.elite&&bot.shield>0;model.shield.material.color.setHex(0x93ddd2);model.shield.material.opacity=shieldActive?.075+Math.sin(game.time*4+bot.phase)*.025:0;const state=bot.elite?(bot.shield>0?' ◈'+bot.shield:bot.stun>0?' · 失衡':''):'';setText(model.hp,`${bot.elite?'精英 ':''}${Math.ceil(bot.hp)} / ${bot.maxHp}${state}`,bot.elite?'#ffc17b':bot.archer?'#efbb82':'#d2dfae');
+    const botMoved=deltaTime>0&&model.lastX!==undefined&&Math.hypot(bot.x-model.lastX,bot.y-model.lastY)>.02;model.lastX=bot.x;model.lastY=bot.y;
+    if(model.assetRoot){
+      model.body.position.y=0;model.body.rotation.z=bot.stun>0?.16:0;
+      if(bot.stun>0){if(model.oneShot)releaseOneShot(model);setLoopAnim(model,'Idle',.3);}
+      else if(bot.windup>0){if(model.windupPrev<=0)playOneShotAnim(model,bot.archer?'1H_Ranged_Shoot':bot.attackType==='heavy'?'2H_Melee_Attack_Chop':'1H_Melee_Attack_Chop',bot.attackType==='heavy'?1.05:1.55,bot.windup);}
+      else{
+        if(model.oneShotLeft>0){model.oneShotLeft-=deltaTime;if(model.oneShotLeft<=0&&deltaTime>0)releaseOneShot(model);}
+        if(model.oneShotLeft<=0){if(bot.flash>0&&model.flashPrev<=0)playOneShotAnim(model,'Hit_A',2.2,.2);else setLoopAnim(model,botMoved?'Running_A':'Idle_Combat',botMoved?1.15:1);}
+      }
+      model.windupPrev=bot.windup;model.flashPrev=bot.flash;model.mixer.update(deltaTime);
+    }else{
+      model.body.position.y=bot.stun>0?-.25:Math.sin(game.time*3+bot.phase)*.025;model.body.rotation.z=bot.stun>0?.2:0;
+    }
+  });
   game.chests.forEach((chest,index)=>{const model=chestModels[index];model.lid.rotation.x=THREE.MathUtils.lerp(model.lid.rotation.x,chest.opened?-1.3:0,.08);model.glow.intensity=chest.opened?0:1+Math.sin(game.time*3)*.3;});
   zoneRing.scale.set(game.zone.radius*scale,game.zone.radius*scale,1);zoneWall.scale.set(game.zone.radius*scale,1,game.zone.radius*scale);
-  for(const projectile of game.projectiles){if(!projectileModels.has(projectile.id)){const model=mesh(new THREE.CylinderGeometry(.035,.035,.65,5),new THREE.MeshBasicMaterial({color:projectile.owner==='player'?0xffd58b:0xef896b}),scene);model.rotation.x=Math.PI/2;projectileModels.set(projectile.id,model);}const model=projectileModels.get(projectile.id);model.position.copy(world(projectile));model.position.y=1;model.rotation.y=Math.atan2(projectile.vx,projectile.vy);}
+  for(const projectile of game.projectiles){if(!projectileModels.has(projectile.id)){const model=mesh(new THREE.CylinderGeometry(.035,.035,.65,5),new THREE.MeshBasicMaterial({color:0xef896b}),scene);model.rotation.x=Math.PI/2;projectileModels.set(projectile.id,model);}const model=projectileModels.get(projectile.id);model.material.color.setHex(projectile.reflected?0x9de7ef:projectile.owner==='player'?0xffd58b:0xef896b);model.position.copy(world(projectile));model.position.y=1;model.rotation.y=Math.atan2(projectile.vx,projectile.vy);}
   for(const[id,model]of projectileModels)if(!game.projectiles.some(projectile=>projectile.id===id)){scene.remove(model);projectileModels.delete(id);}
   for(let index=effects.length-1;index>=0;index--){const effect=effects[index];effect.age+=deltaTime;const progress=effect.age/effect.life;if(effect.kind==='particle'){effect.mesh.position.x+=effect.vx*deltaTime;effect.mesh.position.y+=effect.vy*deltaTime;effect.mesh.position.z+=effect.vz*deltaTime;effect.vy-=8*deltaTime;effect.mesh.material.opacity=1-progress;effect.mesh.material.transparent=true;}else if(effect.kind==='text'){effect.mesh.position.y+=deltaTime;effect.mesh.material.opacity=1-progress;}else if(effect.kind==='skill'){effect.mesh.scale.setScalar(effect.radius*(.2+.8*progress));effect.mesh.material.opacity=1-progress;}if(effect.age>=effect.life){scene.remove(effect.mesh);effects.splice(index,1);}}
   const target=new THREE.Vector3(playerPosition.x,0,playerPosition.z);const desired=new THREE.Vector3(playerPosition.x+13,20,playerPosition.z+18);camera.position.lerp(desired,1-Math.pow(comfort.cameraSmoothing,deltaTime));camera.lookAt(target.x,1,target.z-1);
 }
-function frame(timestamp){const deltaTime=lastTime?Math.min((timestamp-lastTime)/1000,.08):0;lastTime=timestamp;if(home.playing&&!paused&&!helpOpen&&!document.hidden){accumulator+=deltaTime;while(accumulator>=1/120){game.update(1/120,{x:Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')),y:Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))});accumulator-=1/120;}processEvents();updateUI();}syncBotModels();updateModels(paused||helpOpen?0:deltaTime);polish.update(paused||helpOpen?0:deltaTime);expansionUI.update(deltaTime);renderer.render(scene,camera);requestAnimationFrame(frame);}
+function frame(timestamp){const deltaTime=lastTime?Math.min((timestamp-lastTime)/1000,.08):0;lastTime=timestamp;if(home.playing&&!paused&&!helpOpen&&!document.hidden){accumulator+=deltaTime;while(accumulator>=1/120){game.update(1/120,{x:Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')),y:Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))});accumulator-=1/120;}consumeBufferedInput(deltaTime);processEvents();updateUI();}syncBotModels();updateModels(paused||helpOpen?0:deltaTime);polish.update(paused||helpOpen?0:deltaTime);expansionUI.update(deltaTime);renderer.render(scene,camera);requestAnimationFrame(frame);}
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 updateModels(.016);updateUI();renderer.render(scene,camera);$('loading').remove();requestAnimationFrame(frame);
 window.__EMBER3D__={game,scene,renderer,camera,restart,expansionUI};

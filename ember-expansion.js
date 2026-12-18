@@ -59,7 +59,7 @@ class ExpandedGame extends Game{
     return result;
   }
   damageBot(bot,amount,source){
-    if(bot.elite&&bot.shield>0&&source!=='skill'&&source!=='hazard'){bot.shield=Math.max(0,bot.shield-1);amount*=.5;this.emit('armorBreak',{botId:bot.id,shield:bot.shield});}
+    if(bot.elite&&bot.shield>0&&source!=='skill'&&source!=='hazard'){bot.shield=Math.max(0,bot.shield-1);amount*=.5;this.emit('armorBreak',{botId:bot.id,shield:bot.shield});if(bot.shield===0){bot.stun=Math.max(bot.stun,1.6);this.emit('shieldBreak',{botId:bot.id});}}
     return super.damageBot(bot,amount,source);
   }
   killRewards(){
